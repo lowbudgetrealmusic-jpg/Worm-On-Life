@@ -126,6 +126,7 @@ body:not(.touch) .bar{bottom:56px}#guns{bottom:56px}#fartHud{bottom:54px}
 .screen{touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #logta{width:min(94vw,900px);height:calc(var(--vh,1vh)*56);background:#000d;color:#9f9;font:11px/1.35 monospace;border:2px solid #0ff;border-radius:8px;padding:6px;user-select:text;-webkit-user-select:text;touch-action:pan-y;white-space:pre-wrap;resize:none}
 #netHud{position:absolute;top:8px;right:70px;font:bold 12px monospace;text-shadow:1px 1px 2px #000;background:#0006;padding:2px 6px;border-radius:6px;pointer-events:none;z-index:4}
+#feed{font:11px/1.35 monospace;text-align:left;color:#ffd;background:#0007;border-radius:8px;padding:3px 8px;margin:2px 0;min-width:min(86vw,420px);max-height:calc(var(--vh,1vh)*17);overflow:hidden}#feed:empty{display:none}#feed div:last-child{color:#0ff;font-weight:bold}
 </style></head><body>
 <div id="hud" style="display:none">
  <div id="hit"></div><div id="cross"></div><div id="obj"></div>
@@ -153,7 +154,7 @@ body:not(.touch) .bar{bottom:56px}#guns{bottom:56px}#fartHud{bottom:54px}
 <div><button class="sm" id="pSet">SOUND LEVELS</button><button class="sm" id="pLog">LOG</button><button class="sm" id="pDiff">DIFFICULTY: NORMAL</button><button class="sm" id="pMusic">MUSIC: ON</button><button class="sm" id="pSfx">SOUND: ON</button><button class="sm" id="pFull">FULLSCREEN</button></div>
 <p>P / Esc / &#10074;&#10074; / Options to pause</p></div>
 <div class="screen" id="coop" style="display:none;z-index:45"><h1 style="font-size:30px!important">CO-OP</h1>
-<p id="coopStatus" style="color:#0ff;font-weight:bold;min-height:1.4em">Choose HOST GAME or JOIN GAME.</p><p id="linkStat" style="font-size:14px;font-weight:bold;margin:0;color:#aaa">NOT LINKED</p>
+<p id="coopStatus" style="color:#0ff;font-weight:bold;min-height:1.4em">Choose HOST GAME or JOIN GAME.</p><p id="linkStat" style="font-size:14px;font-weight:bold;margin:0;color:#aaa">NOT LINKED</p><div id="feed"></div>
 <div><button class="sm" id="hostBtn">HOST GAME</button><button class="sm" id="joinBtn">JOIN GAME</button></div>
 <div id="hostBox" style="display:none"><canvas id="qr" width="200" height="200"></canvas><div id="hostInfo"><div id="codeBig">----</div><p id="roomLive" style="font-weight:bold;margin:2px"></p><p style="font-size:12px;margin:2px">Keep this screen open until everyone has joined.</p><button class="sm" id="roomRefresh">REFRESH ROOM</button></div></div>
 <div id="joinBox" style="display:none"><input id="joinIn" maxlength="5" inputmode="numeric" placeholder="PASSCODE" autocomplete="off"><button class="sm" id="joinGo">CONNECT</button><button class="sm" id="scanBtn">SCAN QR</button><div id="kp"><button class="sm kp" data-k="1">1</button><button class="sm kp" data-k="2">2</button><button class="sm kp" data-k="3">3</button><button class="sm kp" data-k="4">4</button><button class="sm kp" data-k="5">5</button><button class="sm kp" data-k="6">6</button><button class="sm kp" data-k="7">7</button><button class="sm kp" data-k="8">8</button><button class="sm kp" data-k="9">9</button><button class="sm kp" data-k="0">0</button><button class="sm kp" data-k="D">DEL</button></div></div>
@@ -1125,19 +1126,22 @@ function onNetGuest(m){const V=THREE.Vector3;
   if(isTouch){document.body.classList.add('touch');$('touch').style.display='block'}startGame()}}
 function netUpdate(dt){if(coopRole==='host')hostNet(dt);else if(coopRole==='guest')guestNet(dt)}
 function coopLeave(){nlog('coopLeave from',(new Error().stack||'').split('\n').slice(2,4).join(' | '));clearInterval(hostWatch);try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null;coopRole='none';remote.on=false;remote.seen=false;if(remote.avatar)remote.avatar.visible=false}
-function netClosed(keep){const wasHost=hostSide;nlog('netClosed',wasHost?'host':'guest','playing='+playing,'from',(new Error().stack||'').split('\n').slice(2,4).join(' | '));remote.on=false;if(remote.avatar)remote.avatar.visible=false;$('coopStart').style.display='none';
- if(wasHost){if(keep!==true)cStat(playing?'Player 2 left.':'Player 2 disconnected. Waiting for them to reconnect...');if(coopRole==='host'&&playing)banner('PLAYER 2 LEFT','Playing solo');coopRole='none'}
- else{const again=!playing&&lastJoin&&autoTry<3;if(again){autoTry++;cStat('Connection dropped - reconnecting ('+autoTry+' of 3)...');setTimeout(()=>{if(!conn&&coopRole!=='guest'&&!playing)coopJoin(lastJoin)},1500)}else if(keep!==true)cStat('Disconnected from host.');
+const FEED=[];let joinCount=0,leaveCount=0;
+function netEvent(msg){const d=new Date(),ts=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');FEED.push(ts+'  '+msg);if(FEED.length>40)FEED.shift();nlog('EVENT',msg);const f=$('feed');if(f)f.innerHTML=FEED.slice(-5).map(x=>'<div>'+x+'</div>').join('')}
+const connInfo=c=>{try{return 'ICE:'+(c.peerConnection&&c.peerConnection.iceConnectionState)+', channel:'+(c.dataChannel&&c.dataChannel.readyState)}catch(e){return ''}};
+function netClosed(keep,why){const wasHost=hostSide,up=conn&&conn.__t0?((Date.now()-conn.__t0)/1000).toFixed(1)+'s':'?';nlog('netClosed',wasHost?'host':'guest','playing='+playing,'from',(new Error().stack||'').split('\n').slice(2,4).join(' | '));remote.on=false;if(remote.avatar)remote.avatar.visible=false;$('coopStart').style.display='none';
+ if(wasHost){leaveCount++;netEvent('Player 2 LEFT'+(leaveCount>1?' AGAIN':'')+' (#'+leaveCount+') after '+up+(why?' - '+why:''));if(keep!==true)cStat(playing?'Player 2 left.':'Player 2 left after '+up+'. Waiting for them to join again...');if(coopRole==='host'&&playing)banner('PLAYER 2 LEFT','Playing solo');coopRole='none'}
+ else{netEvent('Disconnected from host after '+up+(why?' - '+why:''));const again=!playing&&lastJoin&&autoTry<3;if(again){autoTry++;cStat('Connection dropped - reconnecting ('+autoTry+' of 3)...');setTimeout(()=>{if(!conn&&coopRole!=='guest'&&!playing)coopJoin(lastJoin)},1500)}else if(keep!==true)cStat('Disconnected from host.');
   if(playing&&!over){banner('HOST LEFT','Returning to the menu');setTimeout(()=>{if(coopRole!=='host')toMenu()},1500)}coopRole='none';clearProxies()}
  conn=null}
-function connOpened(c){if(c.__op)return;c.__op=true;joinTok++;remote.on=true;remote.hp=100;remote.down=false;lastRx=Date.now();nlog('connection OPEN',hostSide?'(host side)':'(guest side)','peer',c.peer);
- if(hostSide){cStat('Player 2 joined! Press START CO-OP GAME.');$('coopStart').style.display=''}else{coopRole='guest';cStat('Connected! Waiting for the host to start the game...');setTimeout(()=>{if(conn===c&&c.open)autoTry=0},20000)}}
+function connOpened(c){if(c.__op)return;c.__op=true;c.__t0=Date.now();joinTok++;remote.on=true;remote.hp=100;remote.down=false;lastRx=Date.now();nlog('connection OPEN',hostSide?'(host side)':'(guest side)','peer',c.peer,connInfo(c));
+ if(hostSide){joinCount++;netEvent('Player 2 JOINED'+(joinCount>1?' AGAIN':'')+' (#'+joinCount+')');cStat('Player 2 joined! Press START CO-OP GAME.');$('coopStart').style.display=''}else{coopRole='guest';netEvent('Connected to host');cStat('Connected! Waiting for the host to press START...');setTimeout(()=>{if(conn===c&&c.open)autoTry=0},20000)}}
 function wireConn(c){nlog('wireConn',hostSide?'host':'guest','remote peer',c.peer);let n=0;
  c.on('open',()=>connOpened(c));
- c.on('data',m=>{lastRx=Date.now();if(n++<8)nlog('rx',m&&m.t);if(m&&m.t==='ping'){netSend({t:'pong',ts:m.ts});return}if(m&&m.t==='pong'){rtt=Math.max(0,Date.now()-m.ts);return}try{hostSide?onNetHost(m):onNetGuest(m)}catch(e){console.warn('net',e)}});
- c.on('close',()=>{nlog('conn close event',c===conn?'(current)':'(stale, ignored)');if(c===conn)netClosed()});
- c.on('error',err=>{nlog('conn error',err&&err.type,err&&err.message);if(c!==conn)return;cStat('Connection problem: '+((err&&err.type)||err||'unknown')+'. Try again.');netClosed(true)});
- c.on('iceStateChanged',s=>{nlog('ice state',s);if(c===conn&&!remote.on)cStat('Linking up... ('+s+')')})}
+ c.on('data',m=>{lastRx=Date.now();if(c!==conn&&!conn&&c.open){nlog('adopting a live connection that was marked closed');conn=c;c.__op=false;connOpened(c)}if(n++<8)nlog('rx',m&&m.t);if(m&&m.t==='ping'){netSend({t:'pong',ts:m.ts});return}if(m&&m.t==='pong'){rtt=Math.max(0,Date.now()-m.ts);return}try{hostSide?onNetHost(m):onNetGuest(m)}catch(e){console.warn('net',e)}});
+ c.on('close',()=>{const inf=connInfo(c);nlog('conn close event',c===conn?'(current)':'(stale, ignored)',inf,'open='+c.open);if(c!==conn)return;if(c.open){nlog('close event but channel still open - ignoring');return}netClosed(false,'link closed ('+inf+')')});
+ c.on('error',err=>{const inf=connInfo(c);nlog('conn error',err&&err.type,err&&err.message,inf,'open='+c.open);netEvent('Link warning: '+((err&&err.type)||err||'unknown')+' ('+inf+')');if(c!==conn)return;if(!c.open)netClosed(false,'error '+((err&&err.type)||'unknown')+' ('+inf+')')});
+ c.on('iceStateChanged',s=>{nlog('ice state',s);netEvent('ICE state: '+s);if(c===conn&&!remote.on)cStat('Linking up... ('+s+')')})}
 function loadScript(u){return new Promise((res,rej)=>{if(document.querySelector('script[src="'+u+'"]'))return res();const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 const PEER_URL='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',QR_URL='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 const cStat=t=>{const e=$('coopStatus');if(e)e.textContent=t};
@@ -1183,7 +1187,7 @@ function netTick(){try{
  const L=linked(),el=$('linkStat'),nh=$('netHud'),now=Date.now();
  if(L){if(now-lastPing>2500){lastPing=now;netSend({t:'ping',ts:now})}
   const silent=document.hidden?0:now-lastRx;
-  if(silent>TIMEOUT_MS){nlog('PING TIMEOUT: no data for',silent,'ms');const c=conn,host=hostSide;netClosed(true);try{c.close()}catch(e){}
+  if(silent>TIMEOUT_MS){nlog('PING TIMEOUT: no data for',silent,'ms');const c=conn,host=hostSide;netClosed(true,'ping timeout, no data for '+Math.round(silent/1000)+'s');try{c.close()}catch(e){}
    cStat(host?'Player 2 timed out (no reply for '+Math.round(silent/1000)+'s). They can press RECONNECT or JOIN again.':'Host stopped responding ('+Math.round(silent/1000)+'s). Reconnecting - or press RECONNECT.');
    if(el){el.textContent='LINK TIMED OUT';el.style.color='#f66'}if(nh)nh.style.display='none';return}
   const weak=silent>5000,col=weak?'#f66':(rtt>250?'#fd0':'#8f8');
@@ -1332,7 +1336,7 @@ $('setBtn').onclick=openSettings;$('pSet').onclick=openSettings;$('setBack').onc
 $('vTest').onclick=()=>say('JIMBO','Testing, one, two, three. Can you hear me over the music?',2800,0xffee00);
 syncVolUI();
 // ---------- DEBUG LOG VIEWER ----------
-const logText=()=>'WORM ON LIFE debug log\n'+new Date().toString()+'\n'+(navigator.userAgent||'')+'\n'+location.href+'\nhostSide='+hostSide+' role='+coopRole+' linked='+linked()+' peerOpen='+!!(peer&&peer.open)+' code='+coopCode+' playing='+playing+'\n----\n'+LOGS.join('\n');
+const logText=()=>'WORM ON LIFE debug log\n'+new Date().toString()+'\n'+(navigator.userAgent||'')+'\n'+location.href+'\nhostSide='+hostSide+' role='+coopRole+' linked='+linked()+' peerOpen='+!!(peer&&peer.open)+' code='+coopCode+' playing='+playing+'\nEVENTS:\n'+FEED.join('\n')+'\n----\n'+LOGS.join('\n');
 function openLog(){$('logbox').style.display='flex';$('logta').value=logText();$('logta').scrollTop=1e9;$('logMsg').textContent='';padFocus=null}
 function closeLog(){$('logbox').style.display='none';padFocus=null}
 ['logBtn','logBtn2','pLog'].forEach(i=>$(i).onclick=openLog);$('logClose').onclick=closeLog;$('logRef').onclick=openLog;$('logClr').onclick=()=>{LOGS.length=0;openLog()};
