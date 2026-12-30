@@ -148,7 +148,7 @@ body:not(.touch) .bar{bottom:56px}#guns{bottom:56px}#fartHud{bottom:54px}
 <div class="screen" id="coop" style="display:none;z-index:45"><h1 style="font-size:40px!important">CO-OP</h1>
 <p id="coopInfo">Play together! One player hosts. The other joins with the passcode or by scanning the QR code with their phone camera.</p>
 <div><button class="sm" id="hostBtn">HOST GAME</button><button class="sm" id="joinBtn">JOIN GAME</button></div>
-<div id="hostBox" style="display:none"><div id="codeBig">----</div><canvas id="qr" width="200" height="200"></canvas></div>
+<div id="hostBox" style="display:none"><div id="codeBig">----</div><canvas id="qr" width="200" height="200"></canvas><p id="roomLive" style="font-size:15px;font-weight:bold;margin:4px"></p><p style="font-size:12px;margin:2px">Keep this screen open (and awake) until everyone has joined.</p><button class="sm" id="roomRefresh">REFRESH ROOM</button></div>
 <div id="joinBox" style="display:none"><input id="joinIn" maxlength="5" inputmode="numeric" placeholder="PASSCODE" autocomplete="off"><button class="sm" id="joinGo">CONNECT</button><button class="sm" id="scanBtn">SCAN QR</button><div id="kp"><div><button class="sm kp" data-k="1">1</button><button class="sm kp" data-k="2">2</button><button class="sm kp" data-k="3">3</button><button class="sm kp" data-k="4">4</button><button class="sm kp" data-k="5">5</button></div><div><button class="sm kp" data-k="6">6</button><button class="sm kp" data-k="7">7</button><button class="sm kp" data-k="8">8</button><button class="sm kp" data-k="9">9</button><button class="sm kp" data-k="0">0</button></div><div><button class="sm kp" data-k="D">DELETE</button></div></div></div>
 <p id="coopStatus" style="color:#0ff"></p><div><button class="sm" id="coopStart" style="display:none">START CO-OP GAME</button><button class="sm" id="coopBack">BACK</button></div></div>
 <div class="screen" id="lb" style="display:none;z-index:46"><h1 style="font-size:40px!important">LEADERBOARD</h1>
@@ -1108,12 +1108,12 @@ function onNetGuest(m){const V=THREE.Vector3;
  else if(m.t==='start'){const e=document.getElementById('end');if(e)e.remove();$('coop').style.display='none';$('menu').style.display='none';setDiff(m.diff);mode=m.mode;family=m.family;refreshMode();coopRole='guest';clearProxies();remote.seen=false;remote.on=true;localDown=false;
   if(isTouch){document.body.classList.add('touch');$('touch').style.display='block'}startGame()}}
 function netUpdate(dt){if(coopRole==='host')hostNet(dt);else if(coopRole==='guest')guestNet(dt)}
-function coopLeave(){try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null;coopRole='none';remote.on=false;remote.seen=false;if(remote.avatar)remote.avatar.visible=false}
+function coopLeave(){clearInterval(hostWatch);try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null;coopRole='none';remote.on=false;remote.seen=false;if(remote.avatar)remote.avatar.visible=false}
 function netClosed(){const wasHost=hostSide;remote.on=false;if(remote.avatar)remote.avatar.visible=false;$('coopStart').style.display='none';
  if(wasHost){cStat('Player 2 left.');if(coopRole==='host'&&playing)banner('PLAYER 2 LEFT','Playing solo');coopRole='none'}
  else{cStat('Disconnected from host.');if(playing&&!over){banner('HOST LEFT','Returning to the menu');setTimeout(()=>{if(coopRole!=='host')toMenu()},1500)}coopRole='none';clearProxies()}
  conn=null}
-function wireConn(c){c.on('open',()=>{remote.on=true;remote.hp=100;remote.down=false;
+function wireConn(c){c.on('open',()=>{joinTok++;remote.on=true;remote.hp=100;remote.down=false;
   if(hostSide){cStat('Player 2 joined! Press START CO-OP GAME.');$('coopStart').style.display=''}else{coopRole='guest';cStat('Connected! Waiting for the host to start the game...')}});
  c.on('data',m=>{try{hostSide?onNetHost(m):onNetGuest(m)}catch(e){console.warn('net',e)}});c.on('close',netClosed);c.on('error',netClosed)}
 function loadScript(u){return new Promise((res,rej)=>{if(document.querySelector('script[src="'+u+'"]'))return res();const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
@@ -1122,19 +1122,38 @@ const cStat=t=>{const e=$('coopStatus');if(e)e.textContent=t};
 const genCode=()=>{const a='0123456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
 const joinURL=c=>location.href.split('#')[0].split('?')[0]+'?join='+c;
 async function drawQR(text){try{await loadScript(QR_URL);const qr=qrcode(0,'M');qr.addData(text);qr.make();const n=qr.getModuleCount(),c=$('qr'),x=c.getContext('2d'),s=Math.floor(c.width/(n+2));x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';const off=Math.floor((c.width-n*s)/2);for(let r=0;r<n;r++)for(let q=0;q<n;q++)if(qr.isDark(r,q))x.fillRect(off+q*s,off+r*s,s,s)}catch(e){cStat('QR code could not load. Share the passcode instead.')}}
-async function coopHost(){try{cStat('Connecting to the matchmaking server...');$('hostBox').style.display='block';$('joinBox').style.display='none';await loadScript(PEER_URL);coopLeave();hostSide=true;coopCode=genCode();
-  peer=new Peer('wol-'+coopCode);peer.on('open',()=>{$('codeBig').textContent=coopCode;cStat('Waiting for Player 2... share the passcode or QR code.');drawQR(joinURL(coopCode))});
-  peer.on('connection',c=>{if(conn&&conn.open){c.close();return}conn=c;wireConn(c)});
-  peer.on('error',e=>{if(e.type==='unavailable-id')coopHost();else cStat('Network error: '+e.type)})}catch(e){cStat('Could not load the co-op library. Check your internet connection.')}}
-async function coopJoin(code){code=String(code||'').trim().toUpperCase();if(!code){cStat('Enter the passcode first.');return}
- try{cStat('Connecting...');$('joinBox').style.display='block';$('hostBox').style.display='none';await loadScript(PEER_URL);coopLeave();hostSide=false;peer=new Peer();
-  peer.on('open',()=>{conn=peer.connect('wol-'+code,{reliable:true});wireConn(conn);setTimeout(()=>{if(conn&&!conn.open)cStat('Could not reach that game. Check the passcode and try again.')},10000)});
-  peer.on('error',e=>cStat(e.type==='peer-unavailable'?'No game found with that passcode.':'Network error: '+e.type))}catch(e){cStat('Could not load the co-op library. Check your internet connection.')}}
+const PEER_OPTS={};  // optional: your own PeerJS server, e.g. {host:'my-peer.onrender.com',port:443,secure:true,path:'/'}
+let hostRetry=0,hostWatch=0,wake=null,joinTok=0;
+async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener&&wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+function roomStat(){if(!peer||!hostSide)return;const ok=peer.open&&!peer.disconnected&&!peer.destroyed,e=$('roomLive');if(e){e.textContent=ok?'ROOM OPEN - ready for players':'ROOM OFFLINE - reconnecting...';e.style.color=ok?'#8f8':'#f66'}return ok}
+function openRoom(){
+ try{peer&&peer.destroy()}catch(e){}
+ peer=new Peer('wol-'+coopCode,PEER_OPTS);const me=peer;
+ me.on('open',()=>{if(peer!==me)return;hostRetry=0;$('codeBig').textContent=coopCode;cStat('Waiting for players... share the passcode or the QR code. Keep this screen open.');roomStat();drawQR(joinURL(coopCode));keepAwake()});
+ me.on('disconnected',()=>{if(peer!==me||!hostSide)return;roomStat();cStat('Lost the room server. Reconnecting...');setTimeout(()=>{try{if(peer===me&&me.disconnected&&!me.destroyed)me.reconnect()}catch(e){}},1200)});
+ me.on('connection',c=>{if(conn&&conn.open){c.close();return}conn=c;wireConn(c)});
+ me.on('error',e=>{if(peer!==me)return;
+  if(e.type==='unavailable-id'){if(hostRetry++<6){cStat('Claiming your room... one moment.');setTimeout(()=>{if(peer===me&&hostSide)openRoom()},2500)}else{hostRetry=0;coopCode=genCode();openRoom()}}
+  else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){cStat('Room server hiccup ('+e.type+'). Retrying...');roomStat();setTimeout(()=>{try{if(peer===me&&me.disconnected&&!me.destroyed)me.reconnect();else if(peer===me&&me.destroyed)openRoom()}catch(_){}},2500)}
+  else cStat('Network error: '+e.type)});
+ clearInterval(hostWatch);hostWatch=setInterval(()=>{if(!hostSide||!peer||coopRole==='guest')return;if(peer.destroyed&&!(conn&&conn.open)){openRoom();return}if(peer.disconnected&&!peer.destroyed){try{peer.reconnect()}catch(_){}}roomStat()},3000)}
+async function coopHost(){try{cStat('Connecting to the matchmaking server...');$('hostBox').style.display='block';$('joinBox').style.display='none';await loadScript(PEER_URL);coopLeave();hostSide=true;coopCode=genCode();hostRetry=0;openRoom()}catch(e){cStat('Could not load the co-op library. Check your internet connection.')}}
+async function coopJoin(code,attempt){attempt=attempt||1;code=String(code||'').trim().toUpperCase();if(!code){cStat('Enter the passcode first.');return}
+ const tok=attempt===1?++joinTok:joinTok;
+ try{cStat('Looking for room '+code+(attempt>1?' (try '+attempt+' of 5)':'')+'...');$('joinBox').style.display='block';$('hostBox').style.display='none';
+  if(attempt===1){await loadScript(PEER_URL);coopLeave();hostSide=false}else{try{peer&&peer.destroy()}catch(e){}}
+  if(tok!==joinTok)return;
+  const me=peer=new Peer(undefined,PEER_OPTS);let done=false;
+  const retry=()=>{if(done||tok!==joinTok)return;done=true;try{me.destroy()}catch(e){}if(attempt<5)setTimeout(()=>coopJoin(code,attempt+1),2500);else cStat('Could not find room '+code+'. Ask the host to stay on the CO-OP screen with the room showing ROOM OPEN (do not switch apps), double-check the code, then press CONNECT again.')};
+  me.on('open',()=>{if(tok!==joinTok)return;conn=me.connect('wol-'+code,{reliable:true});wireConn(conn);setTimeout(()=>{if(!done&&conn&&!conn.open)retry()},12000)});
+  me.on('error',e=>{if(e.type==='peer-unavailable')retry();else if(!done){cStat('Network error: '+e.type+' - retrying...');retry()}})}
+ catch(e){cStat('Could not load the co-op library. Check your internet connection.')}}
 async function scanQR(){if(!('BarcodeDetector' in window)){cStat('This browser cannot scan QR codes here. Use your phone camera app to scan the host QR code instead.');return}
  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=document.createElement('video');v.srcObject=st;v.playsInline=true;v.muted=true;v.style.cssText='display:block;width:min(260px,40vh);border:3px solid #ff0;border-radius:10px;margin:6px auto';$('joinBox').appendChild(v);await v.play();const det=new BarcodeDetector({formats:['qr_code']});let go=true;
   const loop=async()=>{if(!go)return;try{const r=await det.detect(v);if(r.length){const raw=r[0].rawValue,mm=raw.match(/join=([A-Za-z0-9]+)/),code=mm?mm[1]:raw;go=false;st.getTracks().forEach(t=>t.stop());v.remove();$('joinIn').value=code.toUpperCase();coopJoin(code);return}}catch(e){}requestAnimationFrame(loop)};loop()}catch(e){cStat('Camera not available.')}}
 function openCoop(){$('menu').style.display='none';$('coop').style.display='flex';padFocus=null}
 function closeCoop(){$('coop').style.display='none';$('menu').style.display='flex';padFocus=null}
+$('roomRefresh').onclick=()=>{if(hostSide&&coopCode){hostRetry=0;openRoom()}else coopHost()};
 $('coopBtn').onclick=openCoop;$('coopBack').onclick=closeCoop;$('hostBtn').onclick=coopHost;
 $('joinBtn').onclick=()=>{$('joinBox').style.display='block';$('hostBox').style.display='none';$('joinIn').focus()};
 $('joinGo').onclick=()=>coopJoin($('joinIn').value);$('scanBtn').onclick=scanQR;
@@ -1382,7 +1401,7 @@ $('pMusic').onclick=()=>{musicOff=!musicOff;if(musicG)musicG.gain.value=musV();$
 $('pSfx').onclick=()=>{toggleMute();$('pSfx').textContent='SOUND: '+(muted?'OFF':'ON')};
 $('pFull').onclick=goFull;$('pauseBtn').onclick=pauseGame;
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing&&!over&&!isTouch&&!paused)pauseGame()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();else if(actx&&actx.state!=='running')actx.resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();else{if(actx&&actx.state!=='running')actx.resume();if(hostSide&&peer&&!playing){try{if(peer.destroyed)openRoom();else if(peer.disconnected)peer.reconnect();roomStat();keepAwake()}catch(e){}}}});
 // ---------- gamepad (PS5 DualSense / Xbox / any standard pad) ----------
 const GP={on:false,mx:0,my:0,fire:false,jump:false,dash:false,prev:[]};
 let padFocus=null;
