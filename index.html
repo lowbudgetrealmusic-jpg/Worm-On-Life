@@ -124,6 +124,8 @@ body:not(.touch) .bar{bottom:56px}#guns{bottom:56px}#fartHud{bottom:54px}
 #hostInfo{text-align:left}#codeBig{font:900 clamp(34px,calc(var(--vh,1vh)*11),64px) Impact,sans-serif;letter-spacing:.12em;color:#ff0;text-shadow:0 0 12px #f80}
 #kp{display:flex;flex-wrap:wrap;justify-content:center;max-width:min(560px,94vw)}#kp div{display:contents}.kp{min-width:2.3em}
 .screen{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#logta{width:min(94vw,900px);height:calc(var(--vh,1vh)*56);background:#000d;color:#9f9;font:11px/1.35 monospace;border:2px solid #0ff;border-radius:8px;padding:6px;user-select:text;-webkit-user-select:text;touch-action:pan-y;white-space:pre-wrap;resize:none}
+#netHud{position:absolute;top:8px;right:70px;font:bold 12px monospace;text-shadow:1px 1px 2px #000;background:#0006;padding:2px 6px;border-radius:6px;pointer-events:none;z-index:4}
 </style></head><body>
 <div id="hud" style="display:none">
  <div id="hit"></div><div id="cross"></div><div id="obj"></div>
@@ -138,7 +140,7 @@ body:not(.touch) .bar{bottom:56px}#guns{bottom:56px}#fartHud{bottom:54px}
  <p style="font-size:14px;color:#8f8;margin:4px">&#128168; Ziggy's Fart Gun: made for Ziggy, the coolest kid in the Dumpster Town.</p>
  <div class="drow"><b>MODE</b><br><button class="sm msel" data-m="story">STORY</button><button class="sm msel" data-m="survival">SURVIVAL</button><button class="sm msel" data-m="fam">FAMILY SURVIVAL</button><button class="sm" id="famBtn">FAMILY LANGUAGE: OFF</button></div><p id="mtxt" style="margin:2px;font-size:14px"></p>
  <div class="drow"><b>DIFFICULTY</b><br><button class="sm dsel" data-d="0">EASY</button><button class="sm dsel" data-d="1">NORMAL</button><button class="sm dsel" data-d="2">HARD</button><button class="sm dsel" data-d="3">NIGHTMARE</button></div><p id="dtxt" style="margin:4px;font-size:15px"></p>
- <div><button id="start">START GAME</button><button class="sm" id="coopBtn">CO-OP</button><button class="sm" id="lbBtn">LEADERBOARD</button><button class="sm" id="setBtn">SOUND</button></div>
+ <div><button id="start">START GAME</button><button class="sm" id="coopBtn">CO-OP</button><button class="sm" id="lbBtn">LEADERBOARD</button><button class="sm" id="setBtn">SOUND</button><button class="sm" id="logBtn">LOG</button></div>
 </div>
 <div id="boss" style="display:none"><span>LORD DONGLE</span><div class="bb"><div id="bh"></div></div></div>
 <div id="touch" style="display:none"><div id="stick"><div id="knob"></div></div>
@@ -148,25 +150,26 @@ body:not(.touch) .bar{bottom:56px}#guns{bottom:56px}#fartHud{bottom:54px}
 <div id="pauseBtn">&#10074;&#10074;</div>
 <div class="screen" id="pause" style="display:none"><h1 style="font-size:48px">PAUSED</h1>
 <button id="pResume">RESUME</button><button id="pRestartCh">RESTART CHAPTER</button><button id="pRestart">RESTART GAME</button>
-<div><button class="sm" id="pSet">SOUND LEVELS</button><button class="sm" id="pDiff">DIFFICULTY: NORMAL</button><button class="sm" id="pMusic">MUSIC: ON</button><button class="sm" id="pSfx">SOUND: ON</button><button class="sm" id="pFull">FULLSCREEN</button></div>
+<div><button class="sm" id="pSet">SOUND LEVELS</button><button class="sm" id="pLog">LOG</button><button class="sm" id="pDiff">DIFFICULTY: NORMAL</button><button class="sm" id="pMusic">MUSIC: ON</button><button class="sm" id="pSfx">SOUND: ON</button><button class="sm" id="pFull">FULLSCREEN</button></div>
 <p>P / Esc / &#10074;&#10074; / Options to pause</p></div>
 <div class="screen" id="coop" style="display:none;z-index:45"><h1 style="font-size:30px!important">CO-OP</h1>
-<p id="coopStatus" style="color:#0ff;font-weight:bold;min-height:1.4em">Choose HOST GAME or JOIN GAME.</p>
+<p id="coopStatus" style="color:#0ff;font-weight:bold;min-height:1.4em">Choose HOST GAME or JOIN GAME.</p><p id="linkStat" style="font-size:14px;font-weight:bold;margin:0;color:#aaa">NOT LINKED</p>
 <div><button class="sm" id="hostBtn">HOST GAME</button><button class="sm" id="joinBtn">JOIN GAME</button></div>
 <div id="hostBox" style="display:none"><canvas id="qr" width="200" height="200"></canvas><div id="hostInfo"><div id="codeBig">----</div><p id="roomLive" style="font-weight:bold;margin:2px"></p><p style="font-size:12px;margin:2px">Keep this screen open until everyone has joined.</p><button class="sm" id="roomRefresh">REFRESH ROOM</button></div></div>
 <div id="joinBox" style="display:none"><input id="joinIn" maxlength="5" inputmode="numeric" placeholder="PASSCODE" autocomplete="off"><button class="sm" id="joinGo">CONNECT</button><button class="sm" id="scanBtn">SCAN QR</button><div id="kp"><button class="sm kp" data-k="1">1</button><button class="sm kp" data-k="2">2</button><button class="sm kp" data-k="3">3</button><button class="sm kp" data-k="4">4</button><button class="sm kp" data-k="5">5</button><button class="sm kp" data-k="6">6</button><button class="sm kp" data-k="7">7</button><button class="sm kp" data-k="8">8</button><button class="sm kp" data-k="9">9</button><button class="sm kp" data-k="0">0</button><button class="sm kp" data-k="D">DEL</button></div></div>
-<div><button class="sm" id="coopStart" style="display:none">START CO-OP GAME</button><button class="sm" id="coopBack">BACK</button></div>
+<div><button class="sm" id="coopStart" style="display:none">START CO-OP GAME</button><button class="sm" id="reconnBtn">RECONNECT</button><button class="sm" id="coopBack">BACK</button><button class="sm" id="logBtn2">LOG</button></div>
 <p id="coopInfo" style="font-size:12px;opacity:.8">One player hosts. Everyone else joins with the passcode or by scanning the QR code with a phone camera.</p></div>
 <div class="screen" id="lb" style="display:none;z-index:46"><h1 style="font-size:40px!important">LEADERBOARD</h1>
 <div><button class="sm" id="lbTabS">STORY</button><button class="sm" id="lbTabV">SURVIVAL</button></div><p id="lbSrc" style="color:#0ff"></p>
 <div id="lbList"></div><div><button class="sm" id="lbRefresh">REFRESH</button><button class="sm" id="lbBack">BACK</button></div></div>
+<div class="screen" id="logbox" style="display:none;z-index:70"><h2 style="margin:2px;font-size:20px">DEBUG LOG</h2><textarea id="logta" readonly></textarea><div><button class="sm" id="logCopy">COPY ALL</button><button class="sm" id="logRef">REFRESH</button><button class="sm" id="logClr">CLEAR</button><button class="sm" id="logClose">CLOSE</button></div><p id="logMsg" style="font-size:12px;min-height:1.2em"></p></div>
 <div class="screen" id="settings" style="display:none;z-index:47"><h1 style="font-size:40px!important">SOUND LEVELS</h1>
 <div class="vrow"><span>MUSIC</span><button class="sm vb" data-c="music" data-d="-10">-</button><input type="range" min="0" max="100" step="5" id="vMusic"><button class="sm vb" data-c="music" data-d="10">+</button><b id="vMusicN">70%</b></div>
 <div class="vrow"><span>EFFECTS</span><button class="sm vb" data-c="sfx" data-d="-10">-</button><input type="range" min="0" max="100" step="5" id="vSfx"><button class="sm vb" data-c="sfx" data-d="10">+</button><b id="vSfxN">100%</b></div>
 <div class="vrow"><span>VOICES</span><button class="sm vb" data-c="voice" data-d="-10">-</button><input type="range" min="0" max="100" step="5" id="vVoice"><button class="sm vb" data-c="voice" data-d="10">+</button><b id="vVoiceN">100%</b></div>
 <p style="font-size:13px">Music automatically ducks when someone is talking.</p>
 <div><button class="sm" id="vTest">TEST VOICE</button><button class="sm" id="setBack">BACK</button></div></div>
-<div id="mute">&#128266;</div>
+<div id="netHud" style="display:none"></div><div id="mute">&#128266;</div>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -178,6 +181,13 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+// ---- debug log capture (open it from the LOG button) ----
+const LOGS=[],_lt0=Date.now();
+function pushLog(l,a){try{LOGS.push(((Date.now()-_lt0)/1000).toFixed(2)+'s '+l+' '+a.map(x=>{try{return typeof x==='string'?x:(x&&x.stack)?x.stack.split('\n').slice(0,3).join(' | '):JSON.stringify(x)}catch(e){return String(x)}}).join(' '));if(LOGS.length>600)LOGS.shift()}catch(e){}}
+['log','info','warn','error'].forEach(k=>{const o=console[k]&&console[k].bind(console);console[k]=(...a)=>{pushLog(k.toUpperCase(),a);if(o)o(...a)}});
+window.addEventListener('error',e=>pushLog('ERROR',[(e.message||'')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno]));
+window.addEventListener('unhandledrejection',e=>pushLog('REJECT',[e.reason]));
+const nlog=(...a)=>console.log('[NET]',...a);
 
 const $=id=>document.getElementById(id);
 const _t0=0;const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;const T={mx:0,my:0,fire:false,auto:true};document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1114,16 +1124,20 @@ function onNetGuest(m){const V=THREE.Vector3;
  else if(m.t==='start'){const e=document.getElementById('end');if(e)e.remove();$('coop').style.display='none';$('menu').style.display='none';setDiff(m.diff);mode=m.mode;family=m.family;refreshMode();coopRole='guest';clearProxies();remote.seen=false;remote.on=true;localDown=false;
   if(isTouch){document.body.classList.add('touch');$('touch').style.display='block'}startGame()}}
 function netUpdate(dt){if(coopRole==='host')hostNet(dt);else if(coopRole==='guest')guestNet(dt)}
-function coopLeave(){clearInterval(hostWatch);try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null;coopRole='none';remote.on=false;remote.seen=false;if(remote.avatar)remote.avatar.visible=false}
-function netClosed(keep){const wasHost=hostSide;remote.on=false;if(remote.avatar)remote.avatar.visible=false;$('coopStart').style.display='none';
- if(wasHost){if(keep!==true)cStat('Player 2 left. If this happens right away, ask them to reload the page and join again.');if(coopRole==='host'&&playing)banner('PLAYER 2 LEFT','Playing solo');coopRole='none'}
- else{if(keep!==true)cStat('Disconnected from host.');if(playing&&!over){banner('HOST LEFT','Returning to the menu');setTimeout(()=>{if(coopRole!=='host')toMenu()},1500)}coopRole='none';clearProxies()}
+function coopLeave(){nlog('coopLeave from',(new Error().stack||'').split('\n').slice(2,4).join(' | '));clearInterval(hostWatch);try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=null;peer=null;coopRole='none';remote.on=false;remote.seen=false;if(remote.avatar)remote.avatar.visible=false}
+function netClosed(keep){const wasHost=hostSide;nlog('netClosed',wasHost?'host':'guest','playing='+playing,'from',(new Error().stack||'').split('\n').slice(2,4).join(' | '));remote.on=false;if(remote.avatar)remote.avatar.visible=false;$('coopStart').style.display='none';
+ if(wasHost){if(keep!==true)cStat(playing?'Player 2 left.':'Player 2 disconnected. Waiting for them to reconnect...');if(coopRole==='host'&&playing)banner('PLAYER 2 LEFT','Playing solo');coopRole='none'}
+ else{const again=!playing&&lastJoin&&autoTry<3;if(again){autoTry++;cStat('Connection dropped - reconnecting ('+autoTry+' of 3)...');setTimeout(()=>{if(!conn&&coopRole!=='guest'&&!playing)coopJoin(lastJoin)},1500)}else if(keep!==true)cStat('Disconnected from host.');
+  if(playing&&!over){banner('HOST LEFT','Returning to the menu');setTimeout(()=>{if(coopRole!=='host')toMenu()},1500)}coopRole='none';clearProxies()}
  conn=null}
-function wireConn(c){c.on('open',()=>{joinTok++;remote.on=true;remote.hp=100;remote.down=false;
-  if(hostSide){cStat('Player 2 joined! Press START CO-OP GAME.');$('coopStart').style.display=''}else{coopRole='guest';cStat('Connected! Waiting for the host to start the game...')}});
- c.on('data',m=>{try{hostSide?onNetHost(m):onNetGuest(m)}catch(e){console.warn('net',e)}});
- c.on('close',()=>{if(c===conn)netClosed()});c.on('error',err=>{if(c!==conn)return;cStat('Connection problem: '+((err&&err.type)||err||'unknown')+'. Try again.');netClosed(true)});
- c.on('iceStateChanged',s=>{if(c===conn&&!remote.on)cStat('Linking up... ('+s+')')})}
+function connOpened(c){if(c.__op)return;c.__op=true;joinTok++;remote.on=true;remote.hp=100;remote.down=false;lastRx=Date.now();nlog('connection OPEN',hostSide?'(host side)':'(guest side)','peer',c.peer);
+ if(hostSide){cStat('Player 2 joined! Press START CO-OP GAME.');$('coopStart').style.display=''}else{coopRole='guest';cStat('Connected! Waiting for the host to start the game...');setTimeout(()=>{if(conn===c&&c.open)autoTry=0},20000)}}
+function wireConn(c){nlog('wireConn',hostSide?'host':'guest','remote peer',c.peer);let n=0;
+ c.on('open',()=>connOpened(c));
+ c.on('data',m=>{lastRx=Date.now();if(n++<8)nlog('rx',m&&m.t);if(m&&m.t==='ping'){netSend({t:'pong',ts:m.ts});return}if(m&&m.t==='pong'){rtt=Math.max(0,Date.now()-m.ts);return}try{hostSide?onNetHost(m):onNetGuest(m)}catch(e){console.warn('net',e)}});
+ c.on('close',()=>{nlog('conn close event',c===conn?'(current)':'(stale, ignored)');if(c===conn)netClosed()});
+ c.on('error',err=>{nlog('conn error',err&&err.type,err&&err.message);if(c!==conn)return;cStat('Connection problem: '+((err&&err.type)||err||'unknown')+'. Try again.');netClosed(true)});
+ c.on('iceStateChanged',s=>{nlog('ice state',s);if(c===conn&&!remote.on)cStat('Linking up... ('+s+')')})}
 function loadScript(u){return new Promise((res,rej)=>{if(document.querySelector('script[src="'+u+'"]'))return res();const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 const PEER_URL='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',QR_URL='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 const cStat=t=>{const e=$('coopStatus');if(e)e.textContent=t};
@@ -1131,31 +1145,58 @@ const genCode=()=>{const a='0123456789';let s='';for(let i=0;i<5;i++)s+=a[Math.f
 const joinURL=c=>location.href.split('#')[0].split('?')[0]+'?join='+c;
 async function drawQR(text){try{await loadScript(QR_URL);const qr=qrcode(0,'M');qr.addData(text);qr.make();const n=qr.getModuleCount(),c=$('qr'),x=c.getContext('2d'),s=Math.floor(c.width/(n+2));x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';const off=Math.floor((c.width-n*s)/2);for(let r=0;r<n;r++)for(let q=0;q<n;q++)if(qr.isDark(r,q))x.fillRect(off+q*s,off+r*s,s,s)}catch(e){cStat('QR code could not load. Share the passcode instead.')}}
 const PEER_OPTS={};  // optional: your own PeerJS server, e.g. {host:'my-peer.onrender.com',port:443,secure:true,path:'/'}
-let hostRetry=0,hostWatch=0,wake=null,joinTok=0;
+let hostRetry=0,hostWatch=0,wake=null,joinTok=0,lastJoin='',joinAt=0,autoTry=0,lastRx=0,lastPing=0;
 async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener&&wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
 function roomStat(){if(!peer||!hostSide)return;const ok=peer.open&&!peer.disconnected&&!peer.destroyed,e=$('roomLive');if(e){e.textContent=ok?'ROOM OPEN - ready for players':'ROOM OFFLINE - reconnecting...';e.style.color=ok?'#8f8':'#f66'}return ok}
+const linked=()=>!!(conn&&conn.open);
 function openRoom(){
- try{peer&&peer.destroy()}catch(e){}
+ nlog('openRoom code',coopCode);try{peer&&peer.destroy()}catch(e){}
  peer=new Peer('wol-'+coopCode,PEER_OPTS);const me=peer;
- me.on('open',()=>{if(peer!==me)return;hostRetry=0;$('codeBig').textContent=coopCode;cStat('Waiting for players... share the passcode or the QR code. Keep this screen open.');roomStat();drawQR(joinURL(coopCode));keepAwake()});
- me.on('disconnected',()=>{if(peer!==me||!hostSide)return;roomStat();cStat('Lost the room server. Reconnecting...');setTimeout(()=>{try{if(peer===me&&me.disconnected&&!me.destroyed)me.reconnect()}catch(e){}},1200)});
- me.on('connection',c=>{if(conn&&conn!==c&&conn.open&&playing&&coopRole==='host'){try{c.close()}catch(_){}return}if(conn&&conn!==c){const old=conn;conn=c;try{old.close()}catch(_){}}else conn=c;wireConn(c)});
- me.on('error',e=>{if(peer!==me)return;
-  if(e.type==='unavailable-id'){if(hostRetry++<6){cStat('Claiming your room... one moment.');setTimeout(()=>{if(peer===me&&hostSide)openRoom()},2500)}else{hostRetry=0;coopCode=genCode();openRoom()}}
-  else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){cStat('Room server hiccup ('+e.type+'). Retrying...');roomStat();setTimeout(()=>{try{if(peer===me&&me.disconnected&&!me.destroyed)me.reconnect();else if(peer===me&&me.destroyed)openRoom()}catch(_){}},2500)}
-  else cStat('Network error: '+e.type)});
- clearInterval(hostWatch);hostWatch=setInterval(()=>{if(!hostSide||!peer||coopRole==='guest')return;if(peer.destroyed&&!(conn&&conn.open)){openRoom();return}if(peer.disconnected&&!peer.destroyed){try{peer.reconnect()}catch(_){}}roomStat()},3000)}
-async function coopHost(){try{cStat('Connecting to the matchmaking server...');$('hostBox').style.display='flex';$('joinBox').style.display='none';await loadScript(PEER_URL);coopLeave();hostSide=true;coopCode=genCode();hostRetry=0;openRoom()}catch(e){cStat('Could not load the co-op library. Check your internet connection.')}}
+ me.on('open',id=>{if(peer!==me)return;nlog('room registered as',id);hostRetry=0;$('codeBig').textContent=coopCode;if(!linked())cStat('Waiting for players... share the passcode or the QR code. Keep this screen open.');roomStat();drawQR(joinURL(coopCode));keepAwake()});
+ me.on('disconnected',()=>{nlog('room server link lost');if(peer!==me||!hostSide)return;roomStat();if(!linked())cStat('Lost the room server. Reconnecting...');setTimeout(()=>{try{if(peer===me&&me.disconnected&&!me.destroyed)me.reconnect()}catch(e){}},1200)});
+ me.on('close',()=>nlog('room peer closed'));
+ me.on('connection',c=>{nlog('incoming connection from',c.peer,'existing',!!conn,'open',linked(),'playing',playing);if(conn&&conn!==c&&linked()&&playing&&coopRole==='host'){try{c.close()}catch(_){}return}if(conn&&conn!==c){const old=conn;conn=c;try{old.close()}catch(_){}}else conn=c;wireConn(c)});
+ me.on('error',e=>{nlog('room error',e.type,e.message);if(peer!==me)return;
+  if(e.type==='unavailable-id'){if(hostRetry++<6){if(!linked())cStat('Claiming your room... one moment.');setTimeout(()=>{if(peer===me&&hostSide)openRoom()},2500)}else{hostRetry=0;coopCode=genCode();openRoom()}}
+  else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){if(!linked())cStat('Room server hiccup ('+e.type+'). Retrying...');roomStat();setTimeout(()=>{try{if(peer===me&&me.disconnected&&!me.destroyed)me.reconnect();else if(peer===me&&me.destroyed)openRoom()}catch(_){}},2500)}
+  else if(!linked())cStat('Network error: '+e.type)});
+ clearInterval(hostWatch);hostWatch=setInterval(()=>{if(!hostSide||!peer||coopRole==='guest')return;if(peer.destroyed&&!linked()){openRoom();return}if(peer.disconnected&&!peer.destroyed){try{peer.reconnect()}catch(_){}}roomStat()},3000)}
+async function coopHost(){try{$('hostBox').style.display='flex';$('joinBox').style.display='none';
+  if(hostSide&&peer&&!peer.destroyed&&coopCode){nlog('coopHost: room already open, keeping code',coopCode);roomStat();return}
+  cStat('Connecting to the matchmaking server...');await loadScript(PEER_URL);coopLeave();hostSide=true;coopCode=genCode();hostRetry=0;openRoom()}catch(e){nlog('coopHost failed',e&&e.message);cStat('Could not load the co-op library. Check your internet connection.')}}
 async function coopJoin(code,attempt){attempt=attempt||1;code=String(code||'').trim().toUpperCase();if(!code){cStat('Enter the passcode first.');return}
- const tok=attempt===1?++joinTok:joinTok;
+ nlog('coopJoin',code,'attempt',attempt,'linked',linked());
+ if(attempt===1&&lastJoin===code&&conn&&peer&&!peer.destroyed&&(conn.open||Date.now()-joinAt<15000)){nlog('coopJoin ignored: already connected or connecting');if(conn.open)cStat('Already connected! Waiting for the host to start the game...');return}
+ const tok=attempt===1?++joinTok:joinTok;if(attempt===1){lastJoin=code;joinAt=Date.now()}
  try{cStat('Looking for room '+code+(attempt>1?' (try '+attempt+' of 5)':'')+'...');$('joinBox').style.display='block';$('hostBox').style.display='none';
   if(attempt===1){await loadScript(PEER_URL);coopLeave();hostSide=false}else{try{peer&&peer.destroy()}catch(e){}}
   if(tok!==joinTok)return;
   const me=peer=new Peer(undefined,PEER_OPTS);let done=false;
-  const retry=()=>{if(done||tok!==joinTok)return;done=true;try{me.destroy()}catch(e){}if(attempt<5)setTimeout(()=>coopJoin(code,attempt+1),2500);else cStat('Could not find room '+code+'. Ask the host to stay on the CO-OP screen with the room showing ROOM OPEN (do not switch apps), double-check the code, then press CONNECT again.')};
-  me.on('open',()=>{if(tok!==joinTok)return;conn=me.connect('wol-'+code,{reliable:true});wireConn(conn);setTimeout(()=>{if(!done&&conn&&!conn.open)retry()},12000)});
-  me.on('error',e=>{if(e.type==='peer-unavailable')retry();else if(!done){cStat('Network error: '+e.type+' - retrying...');retry()}})}
- catch(e){cStat('Could not load the co-op library. Check your internet connection.')}}
+  const retry=()=>{if(done||tok!==joinTok||linked())return;done=true;try{me.destroy()}catch(e){}if(attempt<5)setTimeout(()=>coopJoin(code,attempt+1),2500);else cStat('Could not find room '+code+'. Ask the host to stay on the CO-OP screen with the room showing ROOM OPEN (do not switch apps), double-check the code, then press CONNECT again.')};
+  me.on('open',id=>{nlog('guest peer id',id);if(tok!==joinTok)return;conn=me.connect('wol-'+code,{reliable:true});wireConn(conn);setTimeout(()=>{if(!done&&conn&&!conn.open)retry()},12000)});
+  me.on('disconnected',()=>nlog('guest: room server link closed (connection to host is unaffected)'));
+  me.on('error',e=>{nlog('guest peer error',e.type,e.message);if(linked())return;if(e.type==='peer-unavailable')retry();else if(!done){cStat('Network error: '+e.type+' - retrying...');retry()}})}
+ catch(e){nlog('coopJoin failed',e&&e.message);cStat('Could not load the co-op library. Check your internet connection.')}}
+let rtt=0;const TIMEOUT_MS=12000;
+function netTick(){try{
+ if(conn&&conn.open&&!conn.__op)connOpened(conn);
+ const L=linked(),el=$('linkStat'),nh=$('netHud'),now=Date.now();
+ if(L){if(now-lastPing>2500){lastPing=now;netSend({t:'ping',ts:now})}
+  const silent=document.hidden?0:now-lastRx;
+  if(silent>TIMEOUT_MS){nlog('PING TIMEOUT: no data for',silent,'ms');const c=conn,host=hostSide;netClosed(true);try{c.close()}catch(e){}
+   cStat(host?'Player 2 timed out (no reply for '+Math.round(silent/1000)+'s). They can press RECONNECT or JOIN again.':'Host stopped responding ('+Math.round(silent/1000)+'s). Reconnecting - or press RECONNECT.');
+   if(el){el.textContent='LINK TIMED OUT';el.style.color='#f66'}if(nh)nh.style.display='none';return}
+  const weak=silent>5000,col=weak?'#f66':(rtt>250?'#fd0':'#8f8');
+  if(el){el.textContent=weak?'LINK WEAK - no reply for '+Math.round(silent/1000)+'s':'LINK OK'+(rtt?' - '+rtt+' ms':'');el.style.color=col}
+  if(nh){nh.style.display=playing&&coopRole!=='none'?'block':'none';nh.textContent=(weak?'! ':'')+(rtt||'--')+' ms';nh.style.color=col}
+ }else{if(el){el.textContent='NOT LINKED';el.style.color='#aaa'}if(nh)nh.style.display='none'}
+}catch(e){}}
+setInterval(netTick,500);
+function reconnectNow(){nlog('MANUAL RECONNECT',hostSide?'(host)':'(guest)','lastJoin',lastJoin);const c=conn;
+ if(hostSide&&peer){conn=null;remote.on=false;$('coopStart').style.display='none';try{c&&c.close()}catch(e){}hostRetry=0;$('hostBox').style.display='flex';$('joinBox').style.display='none';
+  if(peer.disconnected&&!peer.destroyed){try{peer.reconnect()}catch(e){}}else openRoom();cStat('Room refreshed. Waiting for players...')}
+ else if(lastJoin){conn=null;remote.on=false;coopRole='none';try{c&&c.close()}catch(e){}autoTry=0;lastRx=Date.now();coopJoin(lastJoin)}
+ else cStat('Nothing to reconnect yet. Press HOST GAME or JOIN GAME first.')}
 async function scanQR(){if(!('BarcodeDetector' in window)){cStat('This browser cannot scan QR codes here. Use your phone camera app to scan the host QR code instead.');return}
  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=document.createElement('video');v.srcObject=st;v.playsInline=true;v.muted=true;v.style.cssText='display:block;width:min(260px,40vh);border:3px solid #ff0;border-radius:10px;margin:6px auto';$('joinBox').appendChild(v);await v.play();const det=new BarcodeDetector({formats:['qr_code']});let go=true;
   const loop=async()=>{if(!go)return;try{const r=await det.detect(v);if(r.length){const raw=r[0].rawValue,mm=raw.match(/join=([A-Za-z0-9]+)/),code=mm?mm[1]:raw;go=false;st.getTracks().forEach(t=>t.stop());v.remove();$('joinIn').value=code.toUpperCase();coopJoin(code);return}}catch(e){}requestAnimationFrame(loop)};loop()}catch(e){cStat('Camera not available.')}}
@@ -1164,7 +1205,7 @@ function closeCoop(){$('coop').style.display='none';$('menu').style.display='fle
 $('roomRefresh').onclick=()=>{if(hostSide&&coopCode){hostRetry=0;openRoom()}else coopHost()};
 $('coopBtn').onclick=openCoop;$('coopBack').onclick=closeCoop;$('hostBtn').onclick=coopHost;
 $('joinBtn').onclick=()=>{$('joinBox').style.display='block';$('hostBox').style.display='none';$('joinIn').focus()};
-$('joinGo').onclick=()=>coopJoin($('joinIn').value);$('scanBtn').onclick=scanQR;
+$('reconnBtn').onclick=reconnectNow;$('joinGo').onclick=()=>{autoTry=0;coopJoin($('joinIn').value)};$('scanBtn').onclick=scanQR;
 document.querySelectorAll('.kp').forEach(b=>b.onclick=()=>{const i=$('joinIn');if(b.dataset.k==='D')i.value=i.value.slice(0,-1);else if(i.value.length<5)i.value+=b.dataset.k;if(i.value.length===5)cStat('Press CONNECT')});
 $('coopStart').onclick=()=>{if(!remote.on)return;closeCoop();$('start').click()};
 function beginFromMenu(){if(conn&&conn.open&&remote.on&&hostSide){coopRole='host';netSend({t:'start',diff:diffIdx,mode,family})}else if(coopRole!=='guest')coopRole='none'}
@@ -1290,6 +1331,13 @@ function closeSettings(){$('settings').style.display='none';padFocus=null}
 $('setBtn').onclick=openSettings;$('pSet').onclick=openSettings;$('setBack').onclick=closeSettings;
 $('vTest').onclick=()=>say('JIMBO','Testing, one, two, three. Can you hear me over the music?',2800,0xffee00);
 syncVolUI();
+// ---------- DEBUG LOG VIEWER ----------
+const logText=()=>'WORM ON LIFE debug log\n'+new Date().toString()+'\n'+(navigator.userAgent||'')+'\n'+location.href+'\nhostSide='+hostSide+' role='+coopRole+' linked='+linked()+' peerOpen='+!!(peer&&peer.open)+' code='+coopCode+' playing='+playing+'\n----\n'+LOGS.join('\n');
+function openLog(){$('logbox').style.display='flex';$('logta').value=logText();$('logta').scrollTop=1e9;$('logMsg').textContent='';padFocus=null}
+function closeLog(){$('logbox').style.display='none';padFocus=null}
+['logBtn','logBtn2','pLog'].forEach(i=>$(i).onclick=openLog);$('logClose').onclick=closeLog;$('logRef').onclick=openLog;$('logClr').onclick=()=>{LOGS.length=0;openLog()};
+$('logCopy').onclick=async()=>{const ta=$('logta');ta.value=logText();let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true}catch(e){}if(!ok){try{ta.focus();ta.select();ta.setSelectionRange(0,1e9);ok=document.execCommand('copy')}catch(e){}}$('logMsg').textContent=ok?'Copied! Paste it into a message.':'Could not auto-copy: press and hold inside the box, choose Select All, then Copy.'};
+nlog('page loaded',location.href);
 // ---------- game state ----------
 const CH=[
  {title:'CHAPTER 1: Crash Landing in Dumpster Town',goal:10,types:['grunt'],intro:[['JIMBO','Zombie lost. Cows still missing. Time to find Lord Dongle.'],['GARY the Blaster','Name is Gary. I am your gun. Point me at something.'],['GARY the Blaster','Dongle\'s crows are everywhere. Shoot them. Do not die.'],['GARY the Blaster','Also, you have Ziggy\'s Fart Gun. Use it when surrounded.']],outro:'Crows cleared. Next stop: the Cow Launch Facility.'},
@@ -1409,13 +1457,13 @@ $('pMusic').onclick=()=>{musicOff=!musicOff;if(musicG)musicG.gain.value=musV();$
 $('pSfx').onclick=()=>{toggleMute();$('pSfx').textContent='SOUND: '+(muted?'OFF':'ON')};
 $('pFull').onclick=goFull;$('pauseBtn').onclick=pauseGame;
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing&&!over&&!isTouch&&!paused)pauseGame()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();else{if(actx&&actx.state!=='running')actx.resume();if(hostSide&&peer&&!playing){try{if(peer.destroyed)openRoom();else if(peer.disconnected)peer.reconnect();roomStat();keepAwake()}catch(e){}}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();else{lastRx=Date.now();if(actx&&actx.state!=='running')actx.resume();if(hostSide&&peer&&!playing){try{if(peer.destroyed)openRoom();else if(peer.disconnected)peer.reconnect();roomStat();keepAwake()}catch(e){}}}});
 // ---------- gamepad (PS5 DualSense / Xbox / any standard pad) ----------
 const GP={on:false,mx:0,my:0,fire:false,jump:false,dash:false,prev:[]};
 let padFocus=null;
 function padMenu(ed,nv){
  const el=id=>document.getElementById(id),vis=e=>!!e&&e.style.display!=='none'&&e.getClientRects().length>0;
- const scr=el('splash')||(vis(el('settings'))?el('settings'):null)||(vis(el('lb'))?el('lb'):null)||(vis(el('coop'))?el('coop'):null)||(vis(el('menu'))?el('menu'):null)||el('end')||(paused&&vis(el('pause'))?el('pause'):null);
+ const scr=el('splash')||(vis(el('logbox'))?el('logbox'):null)||(vis(el('settings'))?el('settings'):null)||(vis(el('lb'))?el('lb'):null)||(vis(el('coop'))?el('coop'):null)||(vis(el('menu'))?el('menu'):null)||el('end')||(paused&&vis(el('pause'))?el('pause'):null);
  if(!scr)return;
  if(scr.id==='splash'){if(ed[0]||ed[9])scr.click();return}
  const btns=[...scr.querySelectorAll('button')].filter(b=>b.getClientRects().length>0);if(!btns.length)return;
@@ -1426,11 +1474,11 @@ function padMenu(ed,nv){
  else if(dir){const [fx,fy]=pos(padFocus);let best=null,bs=1e9;for(const b of btns){if(b===padFocus)continue;const [bx,by]=pos(b),dx=bx-fx,dy=by-fy,along=dx*dir[0]+dy*dir[1];if(along<=1)continue;const s=along+Math.abs(dx*dir[1]-dy*dir[0])*2;if(s<bs){bs=s;best=b}}if(best){padFocus=best;snd(500,.05,'square',.06);if((nv.l||nv.r)&&(best.classList.contains('dsel')||best.classList.contains('msel')))best.click()}}
  btns.forEach(b=>b.classList.toggle('pf',b===padFocus));if(padFocus.scrollIntoView)padFocus.scrollIntoView({block:'nearest',inline:'nearest'});
  if(ed[0]){snd(800,.08,'square',.08);padFocus.click()}
- else if(ed[9]){if(scr.id==='settings')closeSettings();else if(scr.id==='lb')closeLB();else if(scr.id==='menu')el('start').click();else if(scr.id==='pause')resumeGame();else if(scr.id==='end'){const b=el('eRestart');if(b)b.click()}else padFocus.click()}
+ else if(ed[9]){if(scr.id==='logbox')closeLog();else if(scr.id==='settings')closeSettings();else if(scr.id==='lb')closeLB();else if(scr.id==='menu')el('start').click();else if(scr.id==='pause')resumeGame();else if(scr.id==='end'){const b=el('eRestart');if(b)b.click()}else padFocus.click()}
  else if(ed[1]&&scr.id==='pause')resumeGame();
  else if(ed[1]&&scr.id==='coop')closeCoop();
  else if(ed[1]&&scr.id==='lb')closeLB();
- else if(ed[1]&&scr.id==='settings')closeSettings();
+ else if(ed[1]&&scr.id==='settings')closeSettings();else if(ed[1]&&scr.id==='logbox')closeLog();
 }
 function rumble(s,w,d){try{if(isTouch&&navigator.vibrate&&s>.5)navigator.vibrate(Math.min(60,d/2));const p=[...navigator.getGamepads()].find(q=>q&&q.connected);const a=p&&p.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{duration:d,strongMagnitude:s,weakMagnitude:w})}catch(e){}}
 function pollPad(dt){const ps=navigator.getGamepads?navigator.getGamepads():[];let p=null;for(const q of ps)if(q&&q.connected&&q.buttons.length>=8){p=q;break}
